@@ -1,1 +1,77 @@
-# OTB26
+Mixed-Integer Linear Programming (MILP) model optimizing a $1.5M Open-to-Buy budget across 5 luxury retail flagships.
+# FW26 Luxury Leather Goods Capsule: \$1.5M Open-to-Buy (OTB) Optimization
+
+**Author:** Hope Stephens (B.A. Mathematics)  
+**Domain:** Merchandise Planning, Luxury Assortment Allocation & Retail Operations  
+**Tools:** Python (`pandas`, `numpy`, `matplotlib`), Mixed-Integer Linear Programming (MILP), Tableau Public  
+
+---
+
+## Executive Summary
+Luxury retail brands face a core allocation trade-off: over-allocating high-ticket runway pieces erodes VIP scarcity and forces brand-diluting markdowns, while under-allocating high-velocity core accessories causes costly stockouts during peak Q4 gifting.
+
+This project formulates a discrete **Mixed-Integer Linear Programming (MILP) / Knapsack optimization model** to allocate a **\$1.5M wholesale Open-to-Buy (OTB) budget** across **12 capsule SKUs** and **5 US flagship boutiques** (`60 Store-SKU slots`) over a 16-week Fall/Winter selling window.
+
+### Key Financial & Operational Results
+
+| Metric | Naive Equal-Store Buy (`$300K/door`) | Optimized OTB Model | Impact / Lift |
+| :--- | :---: | :---: | :---: |
+| **OTB Capital Deployed** | `$1,481,700` | `$1,499,920` | **99.99% Utilization** |
+| **Full-Price Revenue** | `$6,134,670` | `$6,654,682` | **`+$520,012` (`+8.5%`)** |
+| **Net Gross Margin (\$)** | `$4,652,970` | `$5,154,762` | **`+$501,791` (`+10.8%`)** |
+| **Full-Price Sell-Through** | `99.4%` | `100.0%` | **Exceeds `85%` Floor** |
+| **Public Markdown Dilution** | — | `$0.00` | **Zero Margin Erosion** |
+
+---
+
+## Methodology & Mathematical Formulation
+
+### 1. Multi-Horizon Demand Calibration
+Using **104 weeks (6,240 rows)** of historical boutique POS data (`luxury_capsule_otb_historical_dataset.csv`), expected 16-week Fall/Winter demand is calibrated per Store-SKU slot by blending **10 regular selling weeks** with **6 peak Q4 holiday weeks** (Fiscal Weeks 47–52).
+
+### 2. Integer Optimization Model
+* **Decision Variable:** `x(i,j) ∈ ℤ ≥ 0` *(Discrete units of SKU i allocated to flagship store j)*
+* **Objective Function (Maximize Net Gross Margin):**
+
+```text
+Maximize   ∑_i ∑_j ( Unit_Margin(i,j) × x(i,j) )
+```
+
+* **Operational & Brand Governance Constraints:**
+  1. **OTB Capital Ceiling:** `∑_i ∑_j ( Unit_Cost(i) × x(i,j) ) ≤ $1,500,000`
+  2. **Hero/Runway Scarcity Cap:** `x(i,j) ≤ 19` for all Hero/Runway SKUs *(protects VIP exclusivity on $3,400–$4,600 MSRP runway bags)*
+  3. **Core Classic Safety Stock:** `x(i,j) ≥ MinFloor(i,j)` for all Core Classics *(prevents Q4 holiday gifting stockouts)*
+  4. **Sell-Through Threshold:** `x(i,j) ≤ Expected_Demand(i,j)` *(ensures ≥ 85% full-price sell-through with zero end-of-season markdowns)*
+
+### 3. In-Season Governance (Week 6 Rebalancing Simulation)
+Simulating a mid-season demand shock (**+25% surge in Miami Design District** vs. **-15% slowdown in Chicago Oak Street**), a Week 6 read-and-react transfer model shifts **81 excess Core Classic units** from Chicago to Miami, rescuing **`+$41,726` in net full-price margin** (net of `$35/unit` insured luxury courier costs).
+
+---
+
+
+## Visual Outputs & Interactive Links
+* **[Interactive Tableau Public Dashboard](https://public.tableau.com/views/FlagshipCapitalAllocationScarcityGovernanceFull-PriceSell-ThroughStrategy/Dashboard1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)**
+* **[Executive Strategy Presentation (PDF)](FW26_Leather_Goods_OTB_Optimization.pdf)**
+
+![Flagship OTB Capital Allocation](chart1_store_otb_allocation%20(1).png)
+![Capsule SKU Matrix](chart2_sku_gmroi_matrix%20(1).png)
+![Financial Impact Lift](chart3_naive_vs_optimized_lift.png)
+
+---
+
+## Repository Structure
+```text
+├── FW26OTB%20(1).ipynb                       # End-to-end demand calibration, MILP solver & chart generator
+├── luxury_capsule_otb_historical_dataset.csv # 104-week historical POS dataset (6,240 rows)
+├── optimized_otb_results.csv                 # Final 60-slot optimized buy & Tableau data source
+├── FW26_Leather_Goods_OTB_Optimization.pdf   # 6-slide executive merchandise planning deck
+├── chart1_store_otb_allocation.png           # Flagship OTB capital allocation visual
+├── chart2_sku_gmroi_matrix.png               # Retail price tier vs. GMROI assortment matrix
+└── chart3_naive_vs_optimized_lift.png        # Financial lift comparison chart
+```
+
+## How to Run Locally
+```bash
+pip install numpy pandas matplotlib
+python otb_optimization_model.py
+```
